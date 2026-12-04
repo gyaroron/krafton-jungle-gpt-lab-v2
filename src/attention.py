@@ -63,4 +63,27 @@ class MultiHeadAttention(nn.Module):
         - 결합할 때 축을 바꾼 뒤 바로 view              -> RuntimeError (memory layout 문제)
         - self.dropout을 넘기지 않음                   -> attention dropout 테스트 실패
         """
-        raise NotImplementedError("MultiHeadAttention.forward를 구현하세요.")
+        # raise NotImplementedError("MultiHeadAttention.forward를 구현하세요.")
+        B, T, d_in = x.shape
+        H, D = self.num_heads, self.head_dim   
+        q = self.W_query(x)
+        k = self.W_key(x)
+        v = self.W_value(x)
+
+        q = q.view(B,T, H, D).transpose(1,2)
+        k = k.view(B,T, H, D).transpose(1,2)
+        v = v.view(B,T, H, D).transpose(1,2)
+
+        if causal_mask:
+            mask = self.mask.bool()[:T, :T]
+        else:
+            mask = None
+        context, weights = scaled_dot_product_attention(q,k,v,mask,self.dropout)
+        
+        out_proj = self.out_proj(context.transpose(1,2).contiguous().view(B,T,self.d_out))
+
+        if return_attention_weights == True:
+            return out_proj, weights
+        else:
+            return out_proj
+            
