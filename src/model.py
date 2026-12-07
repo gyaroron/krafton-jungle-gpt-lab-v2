@@ -157,4 +157,9 @@ def generate_text_simple(model, idx, max_new_tokens, context_size):
     temperature/top-k를 붙인 확장판은 train.py의 generate()로 제공됩니다.
     """
     # raise NotImplementedError("generate_text_simple을 구현하세요.")
-    
+    for _ in range(max_new_tokens):
+        with torch.no_grad():
+            new_token = model(idx[:, -context_size:])[:, -1, :]
+        new_token = torch.argmax(new_token, dim=-1, keepdim=True)
+        idx = torch.cat((idx, new_token), dim=1)
+    return idx
